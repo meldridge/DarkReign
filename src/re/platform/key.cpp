@@ -20,6 +20,7 @@ std::uint32_t repeat_start_storage{};
 inline auto& repeat_start() noexcept { return repeat_start_storage; }
 DK_KEY_EVENT held_key_storage{};
 inline auto& held_key() noexcept { return held_key_storage; }
+std::uint32_t press_count{};
 std::uint32_t repeat_delay_storage{};
 inline auto& repeat_delay() noexcept { return repeat_delay_storage; }
 std::uint8_t normal_keys_storage[184]{};
@@ -199,6 +200,10 @@ int Key_CustomKeyState() {
     return modifiers();
 }
 
+std::uint32_t Key_PressCount() {
+    return press_count;
+}
+
 void Key_HandleScan(std::uint8_t scan, bool down) {
     if (!acquired || !scan) return;
     keyboard_state()[scan] = down ? 0x80 : 0;
@@ -208,6 +213,7 @@ void Key_HandleScan(std::uint8_t scan, bool down) {
         return;
     }
 
+    ++press_count;
     const auto modifier = modifiers();
     held.scan = scan;
     held.key = scan < 184

@@ -3052,7 +3052,7 @@ void keyboard_close_on_enter() {
     IGI_SimulateMouseEvent(1, 0x200, 1);
 }
 
-void apply_unit_group(int group, int modifiers) {
+void apply_unit_group(int group, int modifiers, bool center = false) {
     clear_building();
     require(group < 10, 0x266D, original_data::str_005FA024, original_data::str_005FA00C);
     auto& list = unit_groups()[group];
@@ -3076,15 +3076,37 @@ void apply_unit_group(int group, int modifiers) {
         return;
     }
     if (Units_ListEmpty(&list)) return;
-    Units_ListClear(&selected_units());
-    Units_ListAppendList(&selected_units(), &list);
+    if (modifiers & 3) {
+        ITERATOR iterator{};
+        Iterate_UnitInitList(&iterator, &list);
+        while (auto* unit = Iterate_UnitNextList(&iterator)) add_selected_unique(unit);
+    } else {
+        Units_ListClear(&selected_units());
+        Units_ListAppendList(&selected_units(), &list);
+    }
     Units_ListValidateTeamOnMap(&selected_units(), view_team());
     recache_selection();
     IGI_SelUnitsRefreshInfo();
-    if (const auto* unit = first_selected_unit()) {
-        if (modifiers & 3) keyboard_center_on(unit->tile_x, unit->tile_y);
+    if (const auto* unit = Units_ListGetFirst(&list)) {
+        if (center) keyboard_center_on(unit->tile_x, unit->tile_y);
         GameMsg_TriggerStdXY(::dk::game_message_slots[37 + group], unit->tile_x, unit->tile_y);
     }
+}
+
+void keyboard_unit_group(int group, int modifiers) {
+    static int last_group = -1;
+    static bool last_recalled{};
+    static std::uint32_t last_ms{}, last_press{};
+    const auto press = Key_PressCount();
+    if (group == last_group && press == last_press) return; // The key is being held.
+    const auto now = static_cast<std::uint32_t>(Timer_get_ms());
+    const bool recall = !(modifiers & (8 | 4));
+    const bool center = recall && last_recalled && group == last_group && now - last_ms <= 400;
+    last_group = group;
+    last_recalled = recall;
+    last_ms = now;
+    last_press = press;
+    apply_unit_group(group, modifiers, center);
 }
 
 void keyboard_cycle_unit() {
@@ -3250,7 +3272,7 @@ void IGI_ProcessKeyboardEvents() {
     }
     const int scan = ::dk::igi_input.scan;
     if (scan >= 2 && scan <= 0xB) {
-        apply_unit_group(scan - 2, click_modifiers());
+        keyboard_unit_group(scan - 2, click_modifiers());
         return;
     }
     switch (scan) {
@@ -3812,7 +3834,7 @@ void IGI_PadAction(PadAction action) {
             const bool center = group == last_pad_recall && now - last_pad_recall_ms <= 400;
             last_pad_recall = center ? -1 : group;
             last_pad_recall_ms = now;
-            apply_unit_group(group, center ? 1 : 0); // Shift+number centers on recall.
+            apply_unit_group(group, 0, center);
         } else {
             last_pad_recall = -1;
             if (action == PadAction::select_visible) select_visible_units(nullptr, false, true);

@@ -22,6 +22,7 @@ void Key_Unacquire();
 int Key_ReadState();
 int Key_Pressed(int scan);
 int Key_CustomKeyState();
+std::uint32_t Key_PressCount(); // Excludes automatic repeats.
 void Key_UpdateEvents();
 void Key_HandleScan(std::uint8_t scan, bool down);
 void Key_FlushBuffer();

@@ -443,6 +443,12 @@ if(NOT DARKREIGN_PORTMASTER)
         darkreign-editor-objects)
     add_test(NAME re-shell-settings-tests COMMAND re-shell-settings-tests "${campaign_test_exe}"
         "${CMAKE_CURRENT_BINARY_DIR}/re-shell-settings-scratch")
+
+    add_executable(re-unit-group-key-tests tests/re_unit_group_key_tests.cpp)
+    target_link_libraries(re-unit-group-key-tests PRIVATE darkreign-engine darkreign-instant-objects
+        darkreign-editor-objects)
+    target_compile_definitions(re-unit-group-key-tests PRIVATE DARKREIGN_TEST_ORIGINAL_EXE="${campaign_test_exe}")
+    add_test(NAME re-unit-group-key-tests COMMAND re-unit-group-key-tests)
 endif()
 
 add_executable(re-mp-tests tests/re_mp_tests.cpp tests/mp/recovery_cases.cpp tests/mp/loading_cases.cpp)
