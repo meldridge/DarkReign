@@ -3017,7 +3017,10 @@ void IGI_ZHandlerBULIST(int event) {
 namespace {
 
 void keyboard_center_on(int x, int y, bool recheck_bottom = false) {
-    Map_JumpScroll(wrapped_product(wrapped_difference(x, 9), 24), wrapped_product(wrapped_difference(y, 9), 24));
+    // Nine tiles in the original 448x448 view.
+    const int half_width = Map_ViewPixelXSize() / 48, half_height = Map_ViewPixelYSize() / 48;
+    Map_JumpScroll(wrapped_product(wrapped_difference(x, half_width), 24),
+                   wrapped_product(wrapped_difference(y, half_height), 24));
     constrain_minimap_frame(recheck_bottom);
 }
 
