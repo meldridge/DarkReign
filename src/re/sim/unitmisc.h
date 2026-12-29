@@ -94,6 +94,7 @@ void Units_SetUserSelfPreservation(UNIT* unit, int value);
 int Units_Can_Reach_X_Y(const UNIT* unit, int x, int y);
 unsigned Units_Get_Connected_Region(const UNIT* unit);
 void Units_Set_Seen(UNIT* unit, int team, int seen);
+int Units_HasSpecialFunction(const UNIT* unit);
 void Units_InitiateSpecialFunction(UNIT* unit);
 void Units_UnHilite(UNIT* unit);
 void Units_Hilite(UNIT* unit);

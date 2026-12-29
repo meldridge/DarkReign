@@ -525,6 +525,11 @@ if(NOT DARKREIGN_PORTMASTER)
             darkreign-editor-objects)
         target_compile_definitions(${test} PRIVATE DARKREIGN_TEST_ORIGINAL_EXE="${campaign_test_exe}")
     endforeach()
+    add_executable(re-unit-double-click-tests tests/re_unit_double_click_tests.cpp)
+    target_link_libraries(re-unit-double-click-tests PRIVATE darkreign-engine darkreign-instant-objects
+        darkreign-editor-objects)
+    target_compile_definitions(re-unit-double-click-tests PRIVATE DARKREIGN_TEST_ORIGINAL_EXE="${campaign_test_exe}")
+    add_test(NAME re-unit-double-click-tests COMMAND re-unit-double-click-tests)
     add_test(NAME re-save-roundtrip-tests COMMAND re-save-roundtrip-tests)
     add_test(NAME re-save-overwrite-tests COMMAND re-save-overwrite-tests
         "${CMAKE_CURRENT_BINARY_DIR}/re-save-overwrite-scratch")

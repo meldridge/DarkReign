@@ -1303,6 +1303,12 @@ void Units_Set_Seen(UNIT* unit, int team, int seen) {
     unit->visibility[team] = static_cast<std::uint8_t>(seen);
 }
 
+int Units_HasSpecialFunction(const UNIT* unit) {
+    // Phasing counts even while terrain or damage prevents it.
+    return unit->type->hold_slots || unit->alternate_type ||
+        (unit->type->flags & (0x20000000U | 0x2000U | 0x40U | 0x800000U));
+}
+
 void Units_InitiateSpecialFunction(UNIT* unit) {
     if (unit->type->hold_slots) {
         drop_cargo(unit);

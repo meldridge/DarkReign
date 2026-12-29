@@ -2741,6 +2741,8 @@ void IGI_ZHandlerAPGAME(int event) {
                     ::dk::igi_build_panel.selected_type = static_cast<std::uint16_t>(first_selected_unit()->package->equivalent_type);
                 } else if (::dk::igi_selection_summary.morph) set_action(10);
                 else if (::dk::igi_selection_summary.all_phased) Orders_QueueUnPhase(view_team(), &selected_units());
+                else if (click_unit() == first_selected_unit() && !Units_HasSpecialFunction(click_unit()))
+                    select_visible_units(click_unit()->type, false);
                 else Orders_QueueUnitSpecFunc(view_team(), &selected_units());
             }
             break;
