@@ -254,10 +254,13 @@ std::uint32_t Pathsrch_Init(std::int32_t capacity, std::uint32_t, std::uint32_t 
     path_frontier() = frontier;
     path_cell_rows() = nullptr;
     row_marks() = nullptr;
-    search_budget() = budget;
+    // The original also searched only this budget per tick, so units queued for
+    // seconds on busy maps. The cap on each search still follows it.
+    constexpr std::uint32_t steps_per_tick = 2000;
+    search_budget() = std::max(budget, steps_per_tick);
     path_current_unit() = nullptr;
     search_budget_triple() = budget * 3;
-    search_budget_remaining() = budget * 3;
+    search_budget_remaining() = std::max(budget * 3, steps_per_tick);
     path_cached_mobility = nullptr;
     return Path_New(&path_search_result());
 }

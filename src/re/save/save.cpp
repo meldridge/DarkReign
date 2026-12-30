@@ -481,6 +481,10 @@ bool apply_search_state(SearchSaveState& decoded) {
     state.frontier = path_search_state.frontier;
     state.row_marks = path_search_state.row_marks;
     state.cell_rows = path_search_state.cell_rows;
+    // Older saves hold the original, slower search limits.
+    state.remaining_budget = path_search_state.remaining_budget;
+    state.base_budget = path_search_state.base_budget;
+    state.triple_budget = path_search_state.triple_budget;
     // The mobility cache is derived from the active unit definition.
     state.cached_mobility = nullptr;
     Path_Clear(&path_search_state.result);

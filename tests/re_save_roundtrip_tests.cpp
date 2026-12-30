@@ -1309,12 +1309,17 @@ void construct_queue_round_trip() {
     };
 
     CHECK(Units_AddToConstructQueue(0, -1) && Units_AddToConstructQueue(0, factory_id));
+    path_search_state.base_budget = 200;
+    path_search_state.remaining_budget = path_search_state.triple_budget = 600;
     CHECK(Save_WriteGame(path.c_str(), 0));
     check_queue(true);
 
     Units_ClearConstructQueue();
     CHECK(Units_AddToConstructQueue(0, factory_id));
+    path_search_state.base_budget = path_search_state.remaining_budget = 2000;
     CHECK(Save_ReadGame(path.c_str(), 1) == 0);
+    CHECK(path_search_state.base_budget == 2000 && path_search_state.remaining_budget == 2000 &&
+          path_search_state.triple_budget == 600); // Search limits come from the program, not the save.
     CHECK(teams()[0].building_head && teams()[0].building_head->id == factory_id);
     check_queue(true);
 
