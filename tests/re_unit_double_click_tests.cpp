@@ -57,6 +57,7 @@ bool test_double_click() {
         unit.pixel_y = y * 24;
         unit.type = &type;
         unit.flags = 2; // On the map.
+        unit.visibility[g_viewing_team] = 1;
         return unit;
     };
     auto clicked = make_unit(1, 4, 4, tank);
@@ -72,48 +73,64 @@ bool test_double_click() {
 
     const auto selected = [](const UNIT& unit) { return Units_ListFind(&g_selected_units, unit.id) != nullptr; };
     const auto count = [] { return Units_ListSize(&g_selected_units); };
-    const auto orders = [] {
-        constexpr int special_function = 0x40;
+    constexpr int disembark = 0x10, special_function = 0x40;
+    const auto orders = [](int type) {
         int found = 0;
         for (const auto* queue : {&g_primary_orders, &g_secondary_orders})
-            for (const auto* order = queue->head; order; order = order->next) found += order->type == special_function;
+            for (const auto* order = queue->head; order; order = order->next) found += order->type == type;
         return found;
     };
-    // The first click has already selected one unit when the second is released.
-    const auto double_click = [](UNIT& selection, const UNIT& target) {
+    const auto select = [](UNIT& unit) {
         IGI_SelUnitsClearAll();
-        IGI_SelUnitsAdd(&selection);
+        IGI_SelUnitsAdd(&unit);
         IGI_SelUnitsRefreshInfo();
+    };
+    const auto mouse = [](const UNIT& target, unsigned flags) {
         INPUT_EVENT event{};
-        event.flags = 0x2000;
+        event.flags = flags;
         event.x = target.pixel_x;
         event.y = target.pixel_y + view_top;
         IGI_ProcessOneEvent(&event);
     };
-
-    double_click(clicked, clicked);
-    REQUIRE(count() == 2 && selected(clicked) && selected(same) && orders() == 0);
-
-    // Double-clicking some other unit still orders the selected one.
-    double_click(clicked, other_type);
-    REQUIRE(count() == 1 && selected(clicked) && orders() == 1);
-
-    // Units with a special function keep it.
-    int expected = 1;
-    const auto keeps_function = [&] {
-        double_click(clicked, clicked);
-        return count() == 1 && selected(clicked) && orders() == ++expected;
+    // The first click has already selected one unit when the second is released.
+    const auto double_click = [&](UNIT& selection, const UNIT& target) {
+        select(selection);
+        mouse(target, 0x2000);
     };
-    tank.hold_slots = 1;
-    REQUIRE(keeps_function());
-    tank.hold_slots = 0;
+    const auto selects_type = [&] {
+        double_click(clicked, clicked);
+        return count() == 2 && selected(clicked) && selected(same) && orders(special_function) == 0;
+    };
+
+    REQUIRE(selects_type());
+
+    // Double-clicking some other unit leaves the selection alone.
+    double_click(clicked, other_type);
+    REQUIRE(count() == 1 && selected(clicked) && orders(special_function) == 0);
+
+    // Units with a special function are selected by type too.
     for (const unsigned flag : {0x20000000U, 0x2000U, 0x40U, 0x800000U}) {
         tank.flags = flag;
-        REQUIRE(keeps_function());
+        REQUIRE(selects_type());
     }
     tank.flags = 0;
-    double_click(clicked, clicked);
-    REQUIRE(count() == 2 && orders() == expected);
+    tank.hold_slots = 1;
+    auto cargo = make_unit(5, 0, 0, scout);
+    Units_ListAdd(&clicked.targets, &cargo, cargo.id, cargo.team);
+    REQUIRE(selects_type() && orders(disembark) == 0);
+
+    // A separate second click unloads a selected transport.
+    select(clicked);
+    mouse(clicked, 0x40);
+    mouse(clicked, 0x200);
+    REQUIRE(count() == 1 && orders(disembark) == 1 && orders(special_function) == 0);
+
+    // The I key still triggers the special function.
+    INPUT_EVENT key{};
+    key.flags = 0x80;
+    key.scan = 0x17;
+    IGI_ProcessOneEvent(&key);
+    REQUIRE(orders(special_function) == 1);
     return true;
 }
 
